@@ -1,7 +1,7 @@
 {
 	"manifest_version": 1,
 	"id": "org.korren.learn-joplin-plugins",
-	"app_min_version": "3.5",
+	"app_min_version": "3.4",
 	"version": "1.0.0",
 	"name": "Korren Learn Plugin",
 	"description": "Learning to write Jopling plugins",
