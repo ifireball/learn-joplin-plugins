@@ -46,6 +46,9 @@ joplin.plugins.register({
         // Create the panel object
         const panel = await joplin.views.panels.create('panel_1');
 
+        // Add the CSS file to the view, right after it has been created:
+        await joplin.views.panels.addScript(panel, './webview.css');
+
         // Set some initial content while the TOC is being created
         await joplin.views.panels.setHtml(panel, 'Loading...');
 
