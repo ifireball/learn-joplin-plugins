@@ -1,4 +1,26 @@
 import joplin from 'api';
+const uslug = require('@joplin/fork-uslug');
+
+let slugs = {};
+
+function headerSlug(headerText) {
+    const s = uslug(headerText);
+    let num = slugs[s] ? slugs[s] : 1;
+    const output = [s];
+    if (num > 1) output.push(num);
+    slugs[s] = num + 1;
+    return output.join('-');
+}
+
+// From https://stackoverflow.com/a/6234804/561309
+function escapeHtml(unsafe:string) {
+    return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
 
 /**
  * Get the headers from a note body. This is quick and dirty and will not work for notes with underlined headers.
@@ -21,17 +43,51 @@ function noteHeaders(noteBody:string) {
 
 joplin.plugins.register({
 	onStart: async function() {
+        // Create the panel object
+        const panel = await joplin.views.panels.create('panel_1');
+
+        // Set some initial content while the TOC is being created
+        await joplin.views.panels.setHtml(panel, 'Loading...');
+
         // Later, this is where you'll want to update the TOC
         async function updateTocView() {
             // Get the current note from the workspace.
             const note = await joplin.workspace.selectedNote();
+            slugs = {}; // Reset the slugs
 
             // Keep in mind that it can be `null` if nothing is currently selected!
             if (note) {
                 const headers = noteHeaders(note.body);
-                console.info('The note has the following headers', headers);
+
+                // First create the HTML for each header:
+                const itemHtml = [];
+                for (const header of headers) {
+                    const slug = headerSlug(header.text);
+
+                    // - We indent each header based on header.level.
+                    //
+                    // - The slug will be needed later on once we implement clicking on a header.
+                    //   We assign it to a "data" attribute, which can then be easily retrieved from JavaScript
+                    //
+                    // - Also make sure you escape the text before inserting it in the HTML to avoid XSS attacks
+                    //   and rendering issues. For this use the `escapeHtml()` function you've added earlier.
+                    itemHtml.push(`
+                        <p class="toc-item" style="padding-left:${(header.level - 1) * 15}px">
+                            <a class="toc-item-link" href="#" data-slug="${escapeHtml(slug)}">
+                                ${escapeHtml(header.text)}
+                            </a>
+                        </p>
+                    `);
+                }
+
+                // Finally, insert all the headers in a container and set the webview HTML:
+                await joplin.views.panels.setHtml(panel, `
+                    <div class="container">
+                        ${itemHtml.join('\n')}
+                    </div>
+                `);                
             } else {
-                console.info('No note is selected');
+                await joplin.views.panels.setHtml(panel, 'Please select a note to view the table of content');
             }
         }
 
