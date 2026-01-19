@@ -1,4 +1,5 @@
 import joplin from 'api';
+import { MenuItemLocation } from 'api/types';
 const uslug = require('@joplin/fork-uslug');
 
 let slugs = {};
@@ -13,7 +14,7 @@ function headerSlug(headerText) {
 }
 
 // From https://stackoverflow.com/a/6234804/561309
-function escapeHtml(unsafe:string) {
+function escapeHtml(unsafe: string) {
     return unsafe
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -27,7 +28,7 @@ function escapeHtml(unsafe:string) {
  * @param noteBody - The body of the note.
  * @returns An array of headers with the level and text.
  */
-function noteHeaders(noteBody:string) {
+function noteHeaders(noteBody: string) {
     const headers = [];
     const lines = noteBody.split('\n');
     for (const line of lines) {
@@ -42,7 +43,7 @@ function noteHeaders(noteBody:string) {
 }
 
 joplin.plugins.register({
-	onStart: async function() {
+    onStart: async function () {
         // Create the panel object
         const panel = await joplin.views.panels.create('panel_1');
 
@@ -51,6 +52,23 @@ joplin.plugins.register({
 
         // Set some initial content while the TOC is being created
         await joplin.views.panels.setHtml(panel, 'Loading...');
+
+        // Register command to toggle the header browsing panel
+        await joplin.commands.register({
+            name: 'toggleHeaderPanel',
+            label: 'Toggle Header Browsing Panel',
+            execute: async () => {
+                const isVisible = await joplin.views.panels.visible(panel);
+                if (isVisible) {
+                    await joplin.views.panels.hide(panel);
+                } else {
+                    await joplin.views.panels.show(panel, true);
+                }
+            },
+        });
+
+        // Add menu item to View menu
+        await joplin.views.menuItems.create('menuItem_toggleHeaderPanel', 'toggleHeaderPanel', MenuItemLocation.View);
 
         // Later, this is where you'll want to update the TOC
         async function updateTocView() {
@@ -115,5 +133,5 @@ joplin.plugins.register({
 
         // Also update the TOC when the plugin starts
         updateTocView();
-	},
+    },
 });
