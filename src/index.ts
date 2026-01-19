@@ -88,7 +88,15 @@ joplin.plugins.register({
                     <div class="container">
                         ${itemHtml.join('\n')}
                     </div>
-                `);                
+                `);
+
+                // Listen for messages from the webview:
+                await joplin.views.panels.onMessage(panel, (message) => {
+                    if (message.name === 'scrollToHash') {
+                        const hash = message.hash;
+                        joplin.commands.execute('scrollToHash', hash);
+                    }
+                });
             } else {
                 await joplin.views.panels.setHtml(panel, 'Please select a note to view the table of content');
             }
